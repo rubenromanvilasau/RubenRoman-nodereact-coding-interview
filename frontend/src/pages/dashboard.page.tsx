@@ -11,21 +11,58 @@ const backendClient = new BackendClient();
 
 export const DashboardPage: FC<RouteComponentProps> = () => {
   const [users, setUsers] = useState<IUserProps[]>([]);
-  const loading = true;
+  const [filteredUsers, setFilteredUsers] = useState<IUserProps[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isDataAlreadyFetched, setIsDataAlreadyFetched] = useState(false);
+
+  //TODO debounce
+  const onChangeSearch = (e: any) => {
+    const term = e.target.value;
+
+    if(!term) {
+      console.log('no term users', users);
+      setFilteredUsers([...users]);
+    }
+    
+    setSearchTerm(term);
+  };
+
+  const onClickSearch = () => {
+    fetchData();
+  };
+
+  const fetchData = async () => {
+    try {
+      const result = await backendClient.getAllUsers(searchTerm);
+      
+      if(!isDataAlreadyFetched) {
+        setUsers(result.data);
+      }
+
+      setFilteredUsers(result.data);
+    } catch (error) {
+      console.log("error", error);
+    } finally {
+      setIsLoading(false);
+      setIsDataAlreadyFetched(true);
+    }
+  };
 
   useEffect(() => {
-    const fetchData = async () => {
-      const result = await backendClient.getAllUsers();
-      setUsers(result.data);
-    };
-
     fetchData();
-  });
+  }, []);
 
   return (
     <div style={{ paddingTop: "30px" }}>
+      <div
+        style={{ display: "flex", justifyContent: "center", marginTop: "1rem" }}
+      >
+        <input type="text" onChange={onChangeSearch} />
+        <button onClick={onClickSearch}>Search</button>
+      </div>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        {loading ? (
+        {isLoading ? (
           <div
             style={{
               display: "flex",
@@ -38,8 +75,8 @@ export const DashboardPage: FC<RouteComponentProps> = () => {
           </div>
         ) : (
           <div>
-            {users.length
-              ? users.map((user) => {
+            {filteredUsers.length
+              ? filteredUsers.map((user) => {
                   return <UserCard key={user.id} {...user} />;
                 })
               : null}
